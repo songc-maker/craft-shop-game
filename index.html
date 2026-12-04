@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>*{box-sizing:border-box}body{margin:0;min-height:100vh}[hidden]{display:none!important}img{max-width:100%}</style>
+<title>閃閃手作小舖</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=LXGW+WenKai+TC:wght@400;700&display=swap">
+<style>
+/* 手作手帳：米白棉紙、紙膠帶、手寫標籤、透明果凍珠。固定淺色風 */
+:root{--bg:#f1eeea;--card:#fdfcfa;--ink:#5b5250;--line:#d9d2cc;--pink:#f2cfd9;--sage:#7f9a6b;--tape:#cfdcc3b0;--f:'Gaegu','LXGW WenKai TC',system-ui,sans-serif;color-scheme:light}
+body{background:radial-gradient(120% 60% at 10% 0,#fff 0,transparent 60%),radial-gradient(#00000009 1px,transparent 1.5px) 0 0/7px 7px,var(--bg);color:var(--ink);font-family:var(--f);font-size:16px}
+main{max-width:440px;margin:auto;padding-block:14px 28px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:12px}
+h1{font-size:28px;margin:0;text-align:center;font-weight:700;letter-spacing:.06em}
+h1 small{display:block;font-size:16px;font-weight:400;color:var(--sage);letter-spacing:.04em}
+button,input{font:inherit;color:var(--ink)}
+button{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:6px 13px;cursor:pointer;box-shadow:0 2px 6px #6b5a5014}
+button[aria-pressed=true]{background:var(--pink);border-color:#c98fa2}
+button:focus-visible,input:focus-visible{outline:3px solid #8e78b8}
+.row{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;align-items:center}
+.win{background:var(--card);border-radius:6px;padding:8px;box-shadow:0 6px 18px #6b5a501f;position:relative}
+.win::before{content:"";position:absolute;width:86px;height:20px;background:var(--tape);top:-9px;left:24px;transform:rotate(-4deg)}
+.bar{display:flex;justify-content:space-between;padding:2px 4px 2px 100px;color:var(--sage)}
+canvas#c{width:100%;height:auto;aspect-ratio:4/5;touch-action:none;display:block;border-radius:3px}
+#order{padding:6px 4px;display:flex;gap:10px;align-items:center}
+#face{font-size:36px}#order div{flex:1;min-width:0}#order p{margin:0}#need{white-space:pre-line;font-size:15px;color:var(--sage)}
+#shapes{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:6px}
+#shapes button{border-radius:16px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;font-size:14px;line-height:1.2}
+#shapes canvas{width:36px;height:36px}
+.dot{width:32px;height:32px;padding:0;border:3px solid #fff}
+.dot[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink)}
+#msg{text-align:center;margin:0;min-height:22px}
+input{border:1.5px solid var(--line);border-radius:999px;padding:6px 12px;width:7em;background:var(--card)}
+#mixer{display:flex;flex-direction:column;gap:8px;padding:16px 12px 12px}
+.mixtop{display:flex;gap:14px;align-items:center}.mixtop canvas{width:56px;height:56px}.mixtop div{display:flex;flex-direction:column;gap:6px}
+#native{width:56px;height:32px;padding:2px;vertical-align:middle}#hex{width:7.5em}
+.sl{display:flex;gap:10px;align-items:center}.sl input{flex:1;min-width:0;width:auto;padding:0;border:0;-webkit-appearance:none;appearance:none;height:16px;border-radius:9px}
+.sl input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#fff;border:2px solid var(--ink)}
+.sl input::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid var(--ink)}
+#shelf{display:flex;gap:10px;overflow-x:auto;padding:4px}#shelf img{width:84px;height:105px;border:5px solid #fff;box-shadow:0 3px 10px #6b5a5030}
+</style>
+</head>
+<body>
+<main>
+<h1>閃閃手作小舖<small>handmade beads &amp; charms ♡</small></h1>
+<section class="win" aria-label="客人訂單"><div class="bar"><span>order note ✎</span><span id="hearts"></span></div>
+<div id="order"><span id="face"></span><div><p id="say"></p><p id="need"></p></div><button id="next"></button></div></section>
+<div class="row" id="modes"></div>
+<div class="win"><div class="bar"><span>my little desk ✧</span><span>♡</span></div><canvas id="c" width="800" height="1000" aria-label="手作畫面"></canvas></div>
+<p id="msg" aria-live="polite"></p>
+<div class="row" id="items"></div>
+<div class="row" id="shapes"></div>
+<div class="row" id="colors"></div>
+<div class="row"><button id="mix" aria-expanded="false">🎨 自訂顏色</button><button id="recolor" aria-pressed="false">點珠子換色</button></div>
+<div class="win" id="mixer" hidden>
+<div class="mixtop"><canvas id="pv" width="112" height="112" aria-label="顏色預覽"></canvas><div><label>色盤 <input type="color" id="native" value="#f29dbb"></label><label>色碼 <input id="hex" maxlength="7" value="#f29dbb" spellcheck="false"></label></div></div>
+<label class="sl">色相<input type="range" id="h" min="0" max="359"></label>
+<label class="sl">鮮豔<input type="range" id="sat" min="0" max="100"></label>
+<label class="sl">明亮<input type="range" id="lig" min="10" max="97"></label>
+<div class="row"><button id="save">♡ 存到我的顏色</button><button id="forget">刪掉這個顏色</button></div>
+</div>
+<div class="row" id="extra"></div>
+<div class="row"><button id="undo">↶ 復原</button><button id="clear">重新做</button><button id="done">✨ 完成作品</button></div>
+<div id="shelfwrap" hidden><p style="margin:4px 0">我的收藏櫃</p><div id="shelf"></div></div>
+</main>
+<script>
+const $=id=>document.getElementById(id),cv=$('c');let g=cv.getContext('2d');g.scale(2,2);
+const COLORS=['#f29dbb','#dbe6ee','#92bce6','#8fd8d0','#a3cb84','#bda6e4','#e5d0ab','#c72c40'];
+const CNAME=['櫻花粉','水晶透明','霧霧藍','薄荷青','嫩葉綠','薰衣草紫','奶茶米','櫻桃紅'];
+const ITEMS={bottle:'水壺',mirror:'化妝鏡',lip:'口紅',phone:'手機殼',flip:'掀蓋機'};
+const BASE={bottle:'#f6d5df',mirror:'#ddd2ee',lip:'#eab6c4',phone:'#cfe0d0',flip:'#e4e2e6'};
+const S={mode:'bead',item:'bottle',shape:'round',color:COLORS[0],size:12,erase:false,recolor:false,beads:[],charm:[],gems:{bottle:[],mirror:[],lip:[],phone:[],flip:[]},wear:false,sparks:[],history:[]};
+let ac;
+function ding(f=880){try{ac=ac||new AudioContext();const o=ac.createOscillator(),v=ac.createGain();o.frequency.value=f+Math.random()*200;v.gain.setValueAtTime(.07,ac.currentTime);v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.18);o.connect(v).connect(ac.destination);o.start();o.stop(ac.currentTime+.2)}catch(e){}}
+const say=t=>$('msg').textContent=t;
+function shapePath(t,r){const p=new Path2D(),oval=(x,y,a,b,q=0)=>{p.moveTo(x+Math.cos(q)*a,y+Math.sin(q)*a);p.ellipse(x,y,a,b,q,0,6.2832)};
+ if(t==='heart'){p.moveTo(0,r);p.bezierCurveTo(-r*1.7,0,-r*.9,-r*1.35,0,-r*.5);p.bezierCurveTo(r*.9,-r*1.35,r*1.7,0,0,r)}
+ else if(t==='star'){const q=i=>{const a=i*Math.PI/5-Math.PI/2,d=i%2?r*.62:r*1.2;return[Math.cos(a)*d,Math.sin(a)*d]};const m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];p.moveTo(...m(q(9),q(0)));for(let i=0;i<10;i++)p.quadraticCurveTo(...q(i),...m(q(i),q(i+1)));p.closePath()}
+ else if(t==='flower'){for(let i=0;i<5;i++){const a=i*1.2566-1.5708;oval(Math.cos(a)*r*.58,Math.sin(a)*r*.58,r*.6,r*.52,a)}}
+ else if(t==='butterfly'){oval(-r*.65,-r*.35,r*.82,r*.6,.55);oval(r*.65,-r*.35,r*.82,r*.6,-.55);oval(-r*.45,r*.45,r*.55,r*.42,-.65);oval(r*.45,r*.45,r*.55,r*.42,.65)}
+ else if(t==='bow'){for(const d of[-1,1]){p.moveTo(0,0);p.bezierCurveTo(d*r*.6,-r*1.05,d*r*1.55,-r*.9,d*r*1.3,0);p.bezierCurveTo(d*r*1.55,r*.9,d*r*.6,r*.8,0,0);p.moveTo(0,0);p.lineTo(d*r*.75,r*1.15);p.lineTo(d*r*.2,r);p.closePath()}}
+ else if(t==='leaf'){p.moveTo(-r,r);p.bezierCurveTo(-r*1.25,-r*.5,r*.1,-r*1.1,r*1.15,-r*1.1);p.bezierCurveTo(r*1.1,r*.2,r*.4,r*1.25,-r,r)}
+ else if(t==='moon'){p.moveTo(r*.45,-r*1.1);p.bezierCurveTo(-r*1.55,-r*1.1,-r*1.55,r*1.1,r*.45,r*1.1);p.bezierCurveTo(-r*.45,r*.55,-r*.45,-r*.55,r*.45,-r*1.1)}
+ else if(t==='cherry'){oval(-r*.55,r*.45,r*.62,r*.62);oval(r*.62,r*.3,r*.56,r*.56)}
+ else if(t==='crystal'){for(let i=0;i<8;i++){const a=i*.7854+.3927;p.lineTo(Math.cos(a)*r*1.05,Math.sin(a)*r*1.05)}p.closePath()}
+ else if(t==='rose'){for(let i=0;i<7;i++){const a=i*.8976;oval(Math.cos(a)*r*.6,Math.sin(a)*r*.6,r*.48,r*.48)}oval(0,0,r*.7,r*.7)}
+ else oval(0,0,r*.95,r*.95);return p}
+function silver(x,y,r){const m=g.createRadialGradient(x-r*.4,y-r*.4,0,x,y,r);m.addColorStop(0,'#fff');m.addColorStop(.55,'#c4c6cb');m.addColorStop(1,'#7d8087');g.fillStyle=m;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+function piece(x,y,t,c,r,gem,letter){g.save();g.translate(x,y);const p=shapePath(t==='pearl'||t==='letter'?'round':t,r);
+ const stroke=(col,w,f)=>{g.strokeStyle=col;g.lineWidth=w;g.beginPath();f();g.stroke()};
+ if(t==='cherry'){stroke('#6f8a4c',1.5,()=>{g.moveTo(-r*.55,0);g.quadraticCurveTo(-r*.3,-r*.9,r*.15,-r*1.1);g.quadraticCurveTo(r*.65,-r*.7,r*.62,-r*.1)});g.fillStyle='#8cb866';g.beginPath();g.ellipse(r*.65,-r*1.05,r*.55,r*.27,-.25,0,7);g.fill()}
+ g.shadowColor='#6e5f6a45';g.shadowBlur=7;g.shadowOffsetX=3;g.shadowOffsetY=5;
+ const body=g.createLinearGradient(-r,-r,r,r);
+ if(t==='pearl'){body.addColorStop(0,'#fff');body.addColorStop(.5,'#f7f2ee');body.addColorStop(1,c)}
+ else if(t==='letter'){body.addColorStop(0,'#fff');body.addColorStop(1,'#efe9e0')}
+ else{body.addColorStop(0,c+'b0');body.addColorStop(.5,c+'d8');body.addColorStop(1,c+'f5')}
+ g.fillStyle=body;g.fill(p);g.shadowColor='transparent';
+ if(t==='letter'){g.strokeStyle=c;g.lineWidth=2;g.stroke(p);g.fillStyle='#5b5250';g.font=`bold ${r*1.35}px Gaegu,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(letter,0,1);g.restore();return}
+ g.save();g.clip(p);
+ const glow=g.createRadialGradient(r*.2,r*.45,0,r*.2,r*.45,r);glow.addColorStop(0,'#ffffffb0');glow.addColorStop(1,'#ffffff00');g.fillStyle=glow;g.fillRect(-2*r,-2*r,4*r,4*r);
+ const ab=g.createLinearGradient(r,-r,-r,r);ab.addColorStop(0,'#9fe8ff70');ab.addColorStop(.35,'#ffffff00');ab.addColorStop(.65,'#ffc4ee55');ab.addColorStop(1,'#fff3b050');g.fillStyle=ab;g.fillRect(-2*r,-2*r,4*r,4*r);g.restore();
+ g.strokeStyle='#75687826';g.lineWidth=1;if(t!=='flower'&&t!=='butterfly'&&t!=='rose')g.stroke(p);
+ const W='#ffffffc0';
+ if(t==='crystal'){stroke(W,1,()=>{for(let i=0;i<=8;i++){const a=i*.7854+.3927;g.lineTo(Math.cos(a)*r*.55,Math.sin(a)*r*.55)}for(let i=0;i<8;i++){const a=i*.7854+.3927;g.moveTo(Math.cos(a)*r*.55,Math.sin(a)*r*.55);g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}})}
+ if(t==='star')stroke(W,1,()=>{for(let i=0;i<5;i++){const a=i*1.2566-1.5708;g.moveTo(0,0);g.lineTo(Math.cos(a)*r*.85,Math.sin(a)*r*.85)}});
+ if(t==='butterfly'){stroke(W,1,()=>{for(const d of[-1,1])[[1.25,-.75],[1.35,-.3],[1.05,.05],[.75,.65]].forEach(([a,b])=>{g.moveTo(0,0);g.quadraticCurveTo(d*r*a*.5,r*b*.3,d*r*a,r*b)})});stroke('#8d8890',2.5,()=>{g.moveTo(0,-r*.45);g.lineTo(0,r*.55)})}
+ if(t==='leaf')stroke(W,1.2,()=>{g.moveTo(-r,r);g.quadraticCurveTo(0,0,r*.85,-r*.85);for(const k of[-.45,0,.4]){g.moveTo(k*r,-k*r);g.lineTo(k*r-r*.05,-k*r-r*.5);g.moveTo(k*r,-k*r);g.lineTo(k*r+r*.5,-k*r+r*.05)}});
+ if(t==='flower'){stroke(W,1,()=>{for(let i=0;i<5;i++){const a=i*1.2566-1.5708;g.moveTo(0,0);g.lineTo(Math.cos(a)*r*.8,Math.sin(a)*r*.8)}});silver(0,0,r*.26)}
+ if(t==='rose')for(let i=0;i<4;i++)stroke(W,1.2,()=>g.arc(0,0,r*(.18+i*.18),i*2,i*2+4.2));
+ if(t==='bow'){g.fillStyle=c;g.beginPath();g.ellipse(0,0,r*.28,r*.36,0,0,7);g.fill();stroke(W,1,()=>{for(const d of[-1,1]){g.moveTo(d*r*.3,-r*.1);g.lineTo(d*r,-r*.45);g.moveTo(d*r*.3,r*.1);g.lineTo(d*r,r*.4)}})}
+ g.fillStyle='#fffffff0';g.beginPath();
+ if(t==='cherry'){g.arc(-r*.75,r*.25,r*.15,0,7);g.arc(r*.45,r*.1,r*.13,0,7)}
+ else if(t==='moon')g.ellipse(-r*.65,-r*.35,r*.12,r*.28,.5,0,7);
+ else g.ellipse(-r*.4,-r*.42,r*.27,r*.15,-.7,0,7);g.fill();
+ if(t==='round'||t==='pearl'||t==='heart')stroke(W,1.5,()=>g.arc(0,0,r*.65,.4,1.5));
+ g.restore()}
+function rr(x,y,w,h,r){const p=new Path2D();p.roundRect(x,y,w,h,r);return p}
+function note(text,x,y,col='#6d6260',size=22){g.fillStyle=col;g.font=`${size}px Gaegu,'LXGW WenKai TC',sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(text,x,y)}
+function table(){g.fillStyle='#efecea';g.fillRect(0,0,400,500);
+ g.fillStyle='#00000006';for(let y=3;y<500;y+=6)for(let x=(y%12)/2;x<400;x+=6)g.fillRect(x,y,1.5,1.5);
+ [[-40,120,200,.45],[250,-30,230,.5],[330,380,190,.35]].forEach(([x,y,q,a])=>{const l=g.createRadialGradient(x,y,0,x,y,q);l.addColorStop(0,`rgba(255,255,255,${a*2})`);l.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=l;g.fillRect(0,0,400,500)});
+ [[34,92,'butterfly','#dbe6ee',17],[368,120,'flower','#bda6e4',13],[30,420,'rose','#bda6e4',16],[372,440,'heart','#f29dbb',11],[348,350,'star','#92bce6',9],[52,465,'pearl','#e5d0ab',7],[22,150,'crystal','#dbe6ee',8]].forEach(a=>piece(...a));
+ note('✧',372,52,'#9a8f9a',24);note('☆',62,385,'#9a8f9a');note('♡',335,468,'#c795a5',26)}
+function shell(){g.save();const cx=200,cy=115,p=new Path2D(),a0=2.45,a1=6.98,n=11;
+ p.moveTo(cx-34,198);for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n,x=cx+Math.cos(a)*105,y=cy+Math.sin(a)*82;if(!i)p.lineTo(x,y);else{const m=a-(a1-a0)/n/2;p.quadraticCurveTo(cx+Math.cos(m)*121,cy+Math.sin(m)*95,x,y)}}p.lineTo(cx+34,198);p.closePath();
+ g.shadowColor='#6e5f5a40';g.shadowBlur=18;g.shadowOffsetX=6;g.shadowOffsetY=9;const f=g.createLinearGradient(110,40,290,200);f.addColorStop(0,'#fffdf5');f.addColorStop(1,'#ddd7c4');g.fillStyle=f;g.fill(p);g.shadowColor='transparent';
+ g.lineWidth=5;g.strokeStyle='#fffef8';g.stroke(p);g.lineWidth=3;g.strokeStyle='#cbc4b060';for(let i=1;i<n;i++){const a=a0+(a1-a0)*i/n;g.beginPath();g.moveTo(cx,188);g.lineTo(cx+Math.cos(a)*96,cy+Math.sin(a)*74);g.stroke()}
+ [[165,100,'flower',1,15],[205,82,'butterfly',3,13],[238,112,'pearl',6,10],[192,125,'round',3,10],[146,134,'star',5,10],[222,145,'heart',0,10],[178,155,'crystal',1,10],[200,106,'pearl',1,8],[255,90,'leaf',4,9]].forEach(([x,y,t,c,q])=>piece(x,y,t,COLORS[c],q));g.restore()}
+const cord=t=>({x:55+290*t,y:(1-t)*(1-t)*220+2*t*(1-t)*500+t*t*220});
+function spots(){const out=[];let d=34,last=cord(0),acc=0;for(let i=1;i<=400;i++){const p=cord(i/400);acc+=Math.hypot(p.x-last.x,p.y-last.y);last=p;if(acc>=d&&p.x<330){out.push(p);d+=23}}return out}
+const SPOTS=spots(),MAX=SPOTS.length;
+function twine(path){g.lineCap='round';g.setLineDash([]);g.strokeStyle='#c6ab85';g.lineWidth=5;g.stroke(path);g.setLineDash([2,5]);g.strokeStyle='#ead9bb';g.lineWidth=3;g.stroke(path);g.setLineDash([])}
+const wearAt=(i,n,step,cx,cy,R)=>{const a=Math.PI/2-(i-(n-1)/2)*step;return[cx+R*Math.cos(a),cy+R*Math.sin(a)]};
+function drawBead(){if(S.wear){const cx=200,cy=255,R=120,e=new Path2D();e.arc(cx,cy,R,0,6.2832);twine(e);
+  const tie=new Path2D();tie.moveTo(95,128);tie.quadraticCurveTo(200,142,305,128);twine(tie);silver(95,128,6);silver(305,128,6);g.fillStyle='#c6ab85';g.fill(rr(178,127,44,17,7));
+  const n=S.beads.length,step=Math.min(.34,4.9/Math.max(n,1));S.beads.forEach((b,i)=>{const [x,y]=wearAt(i,n,step,cx,cy,R);piece(x,y,b.t,b.c,15,false,b.l)});note('so pretty ♡',200,250,'#7f9a6b',32);return}
+ shell();for(const x of[55,345]){silver(x,220,7)}const q=new Path2D();q.moveTo(55,220);q.quadraticCurveTo(200,500,345,220);twine(q);
+ S.beads.forEach((b,i)=>piece(SPOTS[i].x,SPOTS[i].y,b.t,b.c,12,false,b.l));note('my bracelet',200,425,'#7f9a6b',30);note('+  ✧  +',200,452,'#9bb088',18)}
+const CMAX=10;
+function ring(x,y,r){g.lineWidth=4;g.strokeStyle='#8f9299';g.beginPath();g.arc(x,y,r,0,7);g.stroke();g.lineWidth=1.5;g.strokeStyle='#f4f5f7';g.beginPath();g.arc(x,y,r,2.8,5);g.stroke()}
+function drawCharm(){const m=g.createLinearGradient(182,0,218,0);m.addColorStop(0,'#8b8e95');m.addColorStop(.35,'#f6f7f9');m.addColorStop(.7,'#b4b7bd');m.addColorStop(1,'#7d8087');
+ ring(200,36,12);const k=new Path2D();k.moveTo(186,100);k.bezierCurveTo(178,82,180,45,200,45);k.bezierCurveTo(220,45,222,82,214,100);k.closePath();k.ellipse(200,67,7,13,0,0,7);g.fillStyle=m;g.fill(k,'evenodd');g.fill(rr(188,98,24,9,3));silver(200,90,3.5);ring(200,116,10);
+ g.strokeStyle='#a7aab1';g.lineWidth=2;g.beginPath();g.moveTo(200,126);g.lineTo(200,140+Math.max(S.charm.length,1)*31);g.stroke();
+ S.charm.forEach((b,i)=>{const y=147+i*31,big=['butterfly','heart','bow','moon','cherry','rose','flower','leaf','star'].includes(b.t);piece(200,y,b.t,b.c,big?15:12.5,false,b.l);silver(200,y+16,3.8)});
+note('my keychain',88,215,'#6d6260',27);note('⤷',140,240,'#9a8f9a',26)}
+const strand=()=>S.mode==='charm'?S.charm:S.beads;
+function itemPath(){const p=new Path2D();
+ if(S.item==='bottle')p.addPath(rr(130,120,140,300,36));
+ else if(S.item==='mirror')p.arc(200,250,135,0,7);
+ else if(S.item==='lip')p.addPath(rr(158,240,84,200,14));
+ else if(S.item==='flip')p.addPath(rr(130,248,140,190,28));
+ else p.addPath(rr(115,70,170,350,34));return p}
+function drawDazzle(){const p=itemPath(),c=BASE[S.item];
+ if(S.item==='bottle'){g.fillStyle='#fff';g.fill(rr(155,68,90,60,14));g.strokeStyle=c;g.lineWidth=13;g.beginPath();g.arc(200,70,30,3.14,6.28);g.stroke()}
+ if(S.item==='lip'){g.fillStyle='#e8c778';g.fill(rr(168,195,64,55,5));g.fillStyle='#e8456f';g.beginPath();g.moveTo(176,198);g.lineTo(176,125);g.quadraticCurveTo(215,105,224,95);g.lineTo(224,198);g.fill()}
+ if(S.item==='flip'){g.fillStyle='#c3c8e4';g.fill(rr(130,55,140,188,28));g.fillStyle='#4b3a86';g.fill(rr(146,75,108,140,10));g.fillStyle='#ffb8e2';g.font='24px Gaegu,sans-serif';g.textAlign='center';g.fillText('hello ♡',200,150);g.fillStyle='#8d90b8';g.fill(rr(150,238,100,14,6))}
+ g.save();g.shadowColor='#7a305550';g.shadowBlur=18;g.shadowOffsetY=8;g.fillStyle=c;g.fill(p);g.restore();
+ const sh=g.createLinearGradient(110,0,290,0);sh.addColorStop(0,'#ffffff00');sh.addColorStop(.28,'#ffffffaa');sh.addColorStop(.5,'#ffffff00');sh.addColorStop(1,'#70205025');g.fillStyle=sh;g.fill(p);
+ if(S.item==='phone'){g.fillStyle='#fff';g.fill(rr(132,88,65,70,20));g.fillStyle='#5d4a66';[[153,108],[176,135]].forEach(a=>{g.beginPath();g.arc(a[0],a[1],14,0,7);g.fill()})}
+ if(S.item==='mirror'){g.strokeStyle='#fff';g.lineWidth=5;g.beginPath();g.arc(200,250,122,0,7);g.stroke()}
+ S.gems[S.item].forEach(q=>piece(q.x,q.y,q.t,q.c,q.r,true));
+}
+function draw(){if(order)showOrder();table();S.mode==='bead'?drawBead():S.mode==='charm'?drawCharm():drawDazzle();S.sparks.forEach(s=>{g.globalAlpha=Math.max(s.life,0);piece(s.x,s.y,'star','#ffd84d',s.r);g.globalAlpha=1})}
+let anim=false;function tick(){S.sparks.forEach(s=>{s.life-=.02;s.y-=.6});S.sparks=S.sparks.filter(s=>s.life>0);draw();if(S.sparks.length)requestAnimationFrame(tick);else anim=false}
+function sparkle(n,x,y,spread){for(let i=0;i<n;i++)S.sparks.push({x:x+(Math.random()-.5)*spread,y:y+(Math.random()-.5)*spread,r:3+Math.random()*7,life:.5+Math.random()*.7});if(!anim){anim=true;tick()}}
+function btns(box,list,cur,fn,dot){const el=$(box);el.innerHTML='';list.forEach(([v,label])=>{const b=document.createElement('button');if(dot){b.className='dot';b.style.background=v;b.setAttribute('aria-label','顏色 '+label)}else b.textContent=label;if(box==='shapes'){const t=document.createElement('canvas');t.width=t.height=72;const x=t.getContext('2d'),main=g;x.scale(2,2);g=x;piece(18,18,v,S.color,12);g=main;b.prepend(t)}b.setAttribute('aria-pressed',v===cur);b.onclick=()=>{fn(v);ui();draw();if(!$('mixer').hidden)paintMix()};el.append(b)})}
+function addBead(t,l){S.wear=false;S.recolor=false;const a=strand(),max=S.mode==='charm'?CMAX:MAX;if(a.length>=max){say('珠子串滿囉！按「完成作品」吧');return}a.push({t,c:S.color,l});const p=S.mode==='charm'?{x:200,y:147+(a.length-1)*31}:SPOTS[a.length-1];ding();sparkle(4,p.x,p.y,30);say(`已經串了 ${a.length} / ${max} 顆`)}
+let hearts=0;try{hearts=+localStorage.getItem('hearts')||0}catch(e){}
+const UNLOCK=[[3,'butterfly','蝴蝶'],[6,'flip','掀蓋機'],[10,'bow','蝴蝶結'],[15,'rose','玫瑰']];
+const extraShapes=()=>UNLOCK.filter(u=>u[1]!=='flip'&&hearts>=u[0]).map(u=>u[1]);
+const FREE=['round','crystal','pearl','heart','star','flower','leaf','moon','cherry'];
+const WHO=[['🐰','兔兔','明天要去約會，想要超閃的！'],['🐱','咪咪','我想要跟偶像應援色一樣～'],['🐻','莓莓熊','要送給好朋友的生日禮物！'],['🐶','布丁','拍照要上鏡，拜託你了！'],['🐹','麻糬','最近好想要 Y2K 感的小物。']];
+const SN={round:['果凍珠','圓鑽'],crystal:['切面珠','切面鑽'],pearl:['珍珠','珍珠貼'],heart:['愛心珠','愛心鑽'],star:['星星珠','星鑽'],flower:['小花珠','花鑽'],leaf:['葉子珠','葉子鑽'],moon:['月亮珠','月亮鑽'],cherry:['櫻桃珠','櫻桃貼'],butterfly:['蝴蝶珠','蝴蝶鑽'],bow:['蝴蝶結珠','蝴蝶結鑽'],rose:['玫瑰珠','玫瑰鑽']};
+let order=null,turn=0;
+const pick=a=>a[Math.random()*a.length|0];
+function newOrder(){const mode=['bead','charm','dazzle'][turn%3],bead=mode!=='dazzle',who=WHO[turn%WHO.length];turn++;
+ const item=pick(['bottle','mirror','lip','phone',...(hearts>=6?['flip']:[])]);
+ const shapes=[...FREE,...extraShapes()];
+ order={who,mode,item,color:pick(COLORS),shape:pick(shapes),total:mode==='bead'?10:mode==='charm'?8:12,k:mode==='dazzle'?4:3};
+ S.mode=order.mode;S.wear=false;S.sparks=[];S.erase=false;S.size=12;
+ if(mode==='bead')S.beads=[];else if(mode==='charm')S.charm=[];else{S.item=item;S.gems[item]=[];S.history=S.history.filter(h=>h.item!==item)}
+ showOrder();ui();hint();draw()}
+const work=()=>order.mode==='bead'?S.beads:order.mode==='charm'?S.charm:S.gems[order.item];
+function checks(){const w=work(),c=w.filter(q=>q.c===order.color).length,k=w.filter(q=>q.t===order.shape).length;
+ return[[w.length>=order.total,`數量 ${w.length}/${order.total}`],[w.length>0&&c/w.length>=.5,`${CNAME[COLORS.indexOf(order.color)]}佔一半 ${w.length?Math.round(c/w.length*100):0}%`],[k>=order.k,`${SN[order.shape][order.mode==='dazzle'?1:0]} ${k}/${order.k}`]]}
+function showOrder(){$('hearts').textContent='♥ '+hearts;const n=UNLOCK.find(u=>hearts<u[0]);
+ if(!order){$('face').textContent='💌';$('say').textContent='有客人在門口等你喔';$('need').textContent=n?`收集到 ${n[0]} 顆愛心解鎖${n[2]}`:'全部解鎖完成！';$('next').textContent='接訂單';return}
+ $('face').textContent=order.who[0];$('say').textContent=`${order.who[1]}：幫我做${order.mode==='bead'?'手鏈':order.mode==='charm'?'吊飾':ITEMS[order.item]}！${order.who[2]}`;
+ $('need').textContent=checks().map(c=>(c[0]?'✅':'♡')+' '+c[1]).join('\n');$('next').textContent='換一單'}
+$('next').onclick=newOrder;
+function deliver(){S.mode=order.mode;if(S.mode==='dazzle')S.item=order.item;
+ const score=checks().filter(c=>c[0]).length;if(!score){say('還沒達到任何要求，再做一下吧');ui();draw();return false}
+ const before=hearts;hearts+=score;try{localStorage.setItem('hearts',hearts)}catch(e){}
+ const got=UNLOCK.filter(u=>before<u[0]&&hearts>=u[0]).map(u=>u[2]);
+ const face=order.who[0],name=order.who[1];order=null;showOrder();$('face').textContent=face;
+ $('say').textContent=`${name}：${['','謝謝你～下次再更像一點！','好可愛！我很喜歡！','完美！！這就是我的夢幻款！'][score]}`;
+ $('need').textContent=`獲得 ${'♥'.repeat(score)}`+(got.length?`　🎁 解鎖：${got.join('、')}`:'');$('next').textContent='下一位';return true}
+let mine=[];try{mine=(JSON.parse(localStorage.getItem('mine'))||[]).filter(c=>/^#[0-9a-f]{6}$/.test(c))}catch(e){}
+const keep=()=>{try{localStorage.setItem('mine',JSON.stringify(mine))}catch(e){}};
+function toHex(h,s,l){s/=100;l/=100;const f=n=>{const k=(n+h/30)%12,v=l-s*Math.min(l,1-l)*Math.max(-1,Math.min(k-3,9-k,1));return Math.round(v*255).toString(16).padStart(2,'0')};return'#'+f(0)+f(8)+f(4)}
+function toHsl(x){const [r,gr,b]=[1,3,5].map(i=>parseInt(x.slice(i,i+2),16)/255),M=Math.max(r,gr,b),m=Math.min(r,gr,b),d=M-m,l=(M+m)/2;let h=0;if(d)h=M===r?((gr-b)/d+6)%6:M===gr?(b-r)/d+2:(r-gr)/d+4;return[Math.round(h*60)%360,d?Math.round(d/(1-Math.abs(2*l-1))*100):0,Math.round(l*100)]}
+function paintMix(){const h=+$('h').value,s=+$('sat').value,l=+$('lig').value;
+ $('h').style.background=`linear-gradient(90deg,${[0,60,120,180,240,300,359].map(v=>toHex(v,75,70))})`;
+ $('sat').style.background=`linear-gradient(90deg,${toHex(h,0,l)},${toHex(h,100,l)})`;
+ $('lig').style.background=`linear-gradient(90deg,${toHex(h,s,10)},${toHex(h,s,55)},${toHex(h,s,97)})`;
+ const x=$('pv').getContext('2d'),main=g;x.setTransform(2,0,0,2,0,0);x.clearRect(0,0,56,56);g=x;piece(27,26,S.shape,S.color,19);g=main;
+ $('forget').hidden=!mine.includes(S.color)}
+function syncMix(from){if(from!=='slider'){const [h,s,l]=toHsl(S.color);$('h').value=h;$('sat').value=s;$('lig').value=Math.max(10,Math.min(97,l))}if(from!=='hex')$('hex').value=S.color;$('native').value=S.color;paintMix()}
+function custom(c,from){S.color=c;S.erase=false;ui();syncMix(from)}
+['h','sat','lig'].forEach(id=>$(id).oninput=()=>custom(toHex(+$('h').value,+$('sat').value,+$('lig').value),'slider'));
+$('native').oninput=e=>custom(e.target.value);
+$('hex').oninput=e=>{let v=e.target.value.trim().toLowerCase();if(v[0]!=='#')v='#'+v;if(/^#[0-9a-f]{6}$/.test(v))custom(v,'hex')};
+$('mix').onclick=()=>{const m=$('mixer');m.hidden=!m.hidden;$('mix').setAttribute('aria-expanded',!m.hidden);if(!m.hidden)syncMix()};
+$('save').onclick=()=>{if(COLORS.includes(S.color)||mine.includes(S.color)){say('這個顏色已經在色盤裡囉');return}mine=[...mine,S.color].slice(-12);keep();ui();paintMix();say('顏色存好了 ♡')};
+$('forget').onclick=()=>{mine=mine.filter(c=>c!==S.color);keep();ui();paintMix();say('已從我的顏色刪掉')};
+$('recolor').onclick=()=>{S.recolor=!S.recolor;S.erase=false;S.wear=false;ui();draw();if(S.recolor)say('選好顏色，點畫面上的珠子就能換色');else hint()};
+function ui(){const bead=S.mode!=='dazzle';
+ btns('modes',[['bead','串珠手鏈'],['charm','珠珠吊飾'],['dazzle','貼水鑽']],S.mode,v=>{S.mode=v;S.wear=false;S.sparks=[];hint()});
+ btns('items',bead?[]:Object.entries(ITEMS).filter(([k])=>k!=='flip'||hearts>=6),S.item,v=>S.item=v);
+ const shapes=[...FREE,...extraShapes()].map(v=>[v,SN[v][bead?0:1]]);
+ btns('shapes',shapes,bead?null:(S.erase?null:S.shape),v=>{S.shape=v;S.erase=false;if(bead)addBead(v)});
+ btns('colors',[...COLORS.map((c,i)=>[c,CNAME[i]]),...mine.map(c=>[c,c])],S.color,v=>{S.color=v;S.erase=false;syncMix()},true);
+ $('recolor').textContent=bead?'點珠子換色':'點水鑽換色';$('recolor').setAttribute('aria-pressed',S.recolor);
+ const ex=$('extra'),old=$('name')?$('name').value:'';
+ if(bead){ex.innerHTML='<input id="name" maxlength="8" placeholder="英文名字" aria-label="英文名字"><button id="addName">串上字母珠</button><button id="wear"></button>';
+  $('name').value=old;$('wear').hidden=S.mode==='charm';$('wear').textContent=S.wear?'回到串珠':'看成品';
+  $('addName').onclick=()=>{const t=$('name').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(!t){say('先輸入英文或數字喔');return}[...t].forEach(ch=>addBead('letter',ch));draw()};
+  $('wear').onclick=()=>{S.wear=!S.wear;ui();draw()}}
+ else{btns('extra',[[8,'小鑽'],[12,'中鑽'],[18,'大鑽'],['erase','橡皮擦'],['base','底色換成所選色']],S.erase?'erase':S.size,v=>{if(v==='erase')S.erase=true;else if(v==='base')BASE[S.item]=S.color;else{S.size=v;S.erase=false}})}}
+function hint(){say(S.mode!=='dazzle'?'選顏色，再點珠子形狀串上去':'在物品上點一點或滑動，就能貼水鑽')}
+let down=false,stroke=null;
+function paint(e){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left-cv.clientLeft)*400/cv.clientWidth,y=(e.clientY-r.top-cv.clientTop)*500/cv.clientHeight,list=S.gems[S.item];
+ if(S.erase){const i=list.findIndex(q=>Math.hypot(q.x-x,q.y-y)<q.r+6);if(i>=0){list.splice(i,1);draw()}return}
+ g.save();g.setTransform(1,0,0,1,0,0);const inside=g.isPointInPath(itemPath(),x,y);g.restore();
+ if(!inside||list.some(q=>Math.hypot(q.x-x,q.y-y)<(q.r+S.size)*.85))return;
+ const q={x,y,t:S.shape,c:S.color,r:S.size};list.push(q);stroke.push(q);ding(1200);sparkle(2,x,y,24)}
+function repaint(e){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*400/r.width,y=(e.clientY-r.top)*500/r.height;
+ const list=S.mode==='dazzle'?S.gems[S.item]:strand(),at=(q,i)=>S.mode==='dazzle'?[q.x,q.y]:S.mode==='charm'?[200,147+i*31]:[SPOTS[i].x,SPOTS[i].y];
+ let best=-1,d=24;list.forEach((q,i)=>{const [a,b]=at(q,i),v=Math.hypot(a-x,b-y);if(v<=d){d=v;best=i}});
+ if(best<0){say('點在珠子上就能換色喔');return}list[best].c=S.color;ding(1000);sparkle(5,...at(list[best],best),30);say('換好顏色了 ♡')}
+cv.onpointerdown=e=>{if(S.recolor){repaint(e);return}if(S.mode!=='dazzle')return;down=true;stroke=[];S.history.push({item:S.item,s:stroke});cv.setPointerCapture(e.pointerId);paint(e)};
+cv.onpointermove=e=>{if(down)paint(e)};cv.onpointerup=cv.onpointercancel=()=>down=false;
+$('undo').onclick=()=>{if(S.mode!=='dazzle')strand().pop();else{let h;while((h=S.history.pop())&&!h.s.length);if(h)S.gems[h.item]=S.gems[h.item].filter(q=>!h.s.includes(q))}draw()};
+let armed=0;$('clear').onclick=()=>{if(Date.now()-armed>3000){armed=Date.now();say('再按一次「重新做」就會清空目前作品');return}armed=0;if(S.mode!=='dazzle'){strand().length=0;S.wear=false}else S.gems[S.item]=[];hint();ui();draw()};
+let shelf=[];try{shelf=JSON.parse(localStorage.getItem('shelf'))||[]}catch(e){}
+function showShelf(){$('shelfwrap').hidden=!shelf.length;$('shelf').innerHTML='';shelf.forEach(s=>{const i=new Image();i.src=s;i.alt='收藏作品';$('shelf').append(i)})}
+$('done').onclick=()=>{if(order){S.mode=order.mode;if(S.mode==='dazzle')S.item=order.item}const n=S.mode!=='dazzle'?strand().length:S.gems[S.item].length;if(!n){say('先做一點裝飾再完成吧');return}
+ let msg='好美！作品放進收藏櫃了 💕';if(order){if(!deliver())return;msg='交貨成功！作品也放進收藏櫃了 💕'}
+ if(S.mode==='bead')S.wear=true;S.sparks=[];ui();draw();const t=document.createElement('canvas');t.width=160;t.height=200;t.getContext('2d').drawImage(cv,0,0,160,200);
+ shelf=[t.toDataURL('image/jpeg',.8),...shelf].slice(0,12);try{localStorage.setItem('shelf',JSON.stringify(shelf))}catch(e){}showShelf();sparkle(50,200,250,320);[0,120,240].forEach((d,i)=>setTimeout(()=>ding(700+i*250),d));say(msg)};
+[['round',4],['leaf',4],['flower',1],['pearl',6],['flower',4],['leaf',4]].forEach(([t,c])=>S.beads.push({t,c:COLORS[c]}));
+[['pearl',1],['crystal',2],['pearl',1],['butterfly',5],['round',5],['pearl',1]].forEach(([t,c])=>S.charm.push({t,c:COLORS[c]}));
+showOrder();ui();hint();showShelf();draw();document.fonts&&document.fonts.ready.then(()=>{ui();draw()});
+document.fonts&&document.fonts.addEventListener('loadingdone',draw);
+</script>
+</body>
+</html>
